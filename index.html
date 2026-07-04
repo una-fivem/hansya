@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>反射神経テスト</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    user-select:none;
+    -webkit-user-select:none;
+}
+
+body{
+    font-family:"Yu Gothic UI",sans-serif;
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    transition:.15s;
+    color:white;
+}
+
+#screen{
+    width:100%;
+    height:100%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    cursor:pointer;
+}
+
+.red{
+    background:#d63031;
+}
+
+.blue{
+    background:#0984e3;
+}
+
+.green{
+    background:#00b894;
+}
+
+h1{
+    font-size:60px;
+    margin-bottom:20px;
+}
+
+p{
+    font-size:28px;
+    text-align:center;
+}
+
+#best{
+    margin-top:30px;
+    font-size:22px;
+    opacity:.9;
+}
+
+button{
+    margin-top:30px;
+    padding:15px 35px;
+    font-size:20px;
+    border:none;
+    border-radius:12px;
+    cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div id="screen" class="red">
+
+<h1 id="title">反射神経テスト</h1>
+
+<p id="message">
+長押ししてください<br>
+（マウスまたはスペースキー）
+</p>
+
+<div id="best"></div>
+
+</div>
+
+<script>
+
+const screen=document.getElementById("screen");
+const title=document.getElementById("title");
+const message=document.getElementById("message");
+const best=document.getElementById("best");
+
+let holding=false;
+let ready=false;
+let timeout;
+let startTime=0;
+
+const bestTime=localStorage.getItem("bestReaction");
+
+updateBest();
+
+function updateBest(){
+
+if(bestTime){
+
+best.innerHTML="ベスト : "+Number(bestTime).toFixed(3)+" 秒";
+
+}else{
+
+best.innerHTML="";
+
+}
+
+}
+
+function startHold(){
+
+if(holding)return;
+
+holding=true;
+ready=false;
+
+screen.className="red";
+
+title.innerHTML="待機中";
+
+message.innerHTML="青になったら離してください";
+
+clearTimeout(timeout);
+
+const delay=2000+Math.random()*3000;
+
+timeout=setTimeout(()=>{
+
+ready=true;
+
+screen.className="blue";
+
+title.innerHTML="離せ！";
+
+message.innerHTML="今すぐ離してください";
+
+startTime=performance.now();
+
+},delay);
+
+}
+
+function release(){
+
+if(!holding)return;
+
+holding=false;
+
+clearTimeout(timeout);
+
+if(!ready){
+
+screen.className="green";
+
+title.innerHTML="フライング！";
+
+message.innerHTML="早すぎます<br><br>もう一度長押ししてください";
+
+return;
+
+}
+
+const reaction=(performance.now()-startTime)/1000;
+
+screen.className="green";
+
+title.innerHTML="結果";
+
+message.innerHTML=
+"<span style='font-size:72px;font-weight:bold;'>"+
+reaction.toFixed(3)+
+"</span><br>秒";
+
+const currentBest=localStorage.getItem("bestReaction");
+
+if(!currentBest||reaction<currentBest){
+
+localStorage.setItem("bestReaction",reaction);
+
+best.innerHTML="🏆 新記録！ "+reaction.toFixed(3)+" 秒";
+
+}else{
+
+best.innerHTML="ベスト : "+Number(currentBest).toFixed(3)+" 秒";
+
+}
+
+message.innerHTML+="<br><br>もう一度長押ししてください";
+
+ready=false;
+
+}
+
+// マウス
+screen.addEventListener("mousedown",startHold);
+window.addEventListener("mouseup",release);
+
+// タッチ
+screen.addEventListener("touchstart",(e)=>{
+e.preventDefault();
+startHold();
+});
+
+window.addEventListener("touchend",(e)=>{
+e.preventDefault();
+release();
+});
+
+// スペースキー
+window.addEventListener("keydown",(e)=>{
+
+if(e.code==="Space"&&!e.repeat){
+
+e.preventDefault();
+
+startHold();
+
+}
+
+});
+
+window.addEventListener("keyup",(e)=>{
+
+if(e.code==="Space"){
+
+e.preventDefault();
+
+release();
+
+}
+
+});
+
+</script>
+
+</body>
+</html>
